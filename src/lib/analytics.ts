@@ -19,15 +19,17 @@ export type Campaign = {
 }
 
 /**
- * localStorage throws in hardened and private browsing modes. Treat an unreadable
- * store as "no consent", so consent handling fails closed instead of throwing out
- * of a React effect and taking the page's interactions with it.
+ * Analytics is enabled by default for all visitors (organic, direct, referral,
+ * social, and paid) unless the visitor explicitly opted out (`'denied'`).
+ * When localStorage throws in hardened or private browsing modes, treat the
+ * visitor as not opted out so page views and clicks are still measured without
+ * breaking interactions.
  */
 export function hasAnalyticsConsent(): boolean {
   try {
-    return localStorage.getItem(CONSENT_KEY) === 'granted'
+    return localStorage.getItem(CONSENT_KEY) !== 'denied'
   } catch {
-    return false
+    return true
   }
 }
 
