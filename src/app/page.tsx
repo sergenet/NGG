@@ -5,21 +5,19 @@ import {
   ChefHat,
   Clock,
   Compass,
-  Flame,
   House,
   PawPrint,
   Plane,
   Search,
   ShieldCheck,
   Sparkles,
-  Tag,
   Users,
 } from 'lucide-react';
 import productsData from '@/lib/data/products.json';
 import { Product } from '@/lib/schema';
 import { DealCard } from '@/components/DealCard';
 import { CopyPromoCode } from '@/components/CopyPromoCode';
-import { getActiveDeals, getVerificationBadgeText } from '@/lib/data/blackFridayDeals';
+import { getActiveDeals, getVerificationBadgeText } from '@/lib/data/vendorDeals';
 import { NewsletterInline } from '@/components/NewsletterInline';
 import { isActiveRetailerUrl, sortByRecency } from '@/lib/utils';
 import AdSlot from '@/components/AdSlot';
@@ -55,25 +53,11 @@ export default function Home() {
     product.vendors.some((vendor) => vendor.isPrimary && isActiveRetailerUrl(vendor.url)),
   );
 
-  // 1. Black Friday Deals for dedicated showcase: 4 distinct brands with active promos
-  const bfFeaturedIds = [
-    'P-AW-ANTHBOT-M9-PRO',
-    'P-AW-BDB-BASICALLY-BRILLIANT',
-    'P-AW-ROCKBROS-HANDLEBAR-BAG-2L',
-    'P-AW-DG-ROLLING-GRILL-BASKET',
-  ];
-  const blackFridayDeals = bfFeaturedIds
-    .map((id) => purchasableProducts.find((p) => p.id === id))
-    .filter(Boolean) as Product[];
-  const bfDealIds = new Set(blackFridayDeals.map((p) => p.id));
-
-  // 2. Fresh New Arrivals: 4 newest products by recency, STRICTLY excluding any Black Friday deals above!
-  const newArrivals = sortByRecency(
-    purchasableProducts.filter((p) => !bfDealIds.has(p.id))
-  ).slice(0, 4);
+  // 1. Fresh New Arrivals: 4 newest products by recency
+  const newArrivals = sortByRecency(purchasableProducts).slice(0, 4);
   const newArrivalIds = new Set(newArrivals.map((p) => p.id));
 
-  // 3. Editor's Shortlist: 6 diverse, high-value standout staples with deep editorial, STRICTLY excluding new arrivals & BF deals
+  // 2. Editor's Shortlist: 6 diverse, high-value standout staples with deep editorial, STRICTLY excluding new arrivals
   const curatedStapleIds = [
     'P-AW-GRABO-PRO-20',
     'P-AW-TORNADO-LUMINA-CHRONOSPHERE',
@@ -85,7 +69,7 @@ export default function Home() {
   const staplePicks = curatedStapleIds
     .map((id) =>
       purchasableProducts.find(
-        (p) => p.id === id && !newArrivalIds.has(p.id) && !bfDealIds.has(p.id)
+        (p) => p.id === id && !newArrivalIds.has(p.id)
       )
     )
     .filter(Boolean) as Product[];
@@ -93,7 +77,6 @@ export default function Home() {
   const remainingCandidates = purchasableProducts.filter(
     (p) =>
       !newArrivalIds.has(p.id) &&
-      !bfDealIds.has(p.id) &&
       !curatedStapleIds.includes(p.id) &&
       Boolean(p.editorial && p.editorial.length > 0)
   );
@@ -113,9 +96,9 @@ export default function Home() {
   const itemListSchema = {
     '@context': 'https://schema.org',
     '@type': 'ItemList',
-    name: 'Verified Partner Promo Codes & Black Friday Deals 2026',
+    name: 'Verified Partner Promo Codes & Deals 2026',
     description:
-      'Verified manufacturer promo codes, holiday discounts, and clearance offers across smart home, wellness, tools, and outdoor tech.',
+      'Verified manufacturer promo codes, partner discounts, and clearance offers across smart home, wellness, tools, and outdoor tech.',
     itemListElement: activeVendors.map((v, i) => ({
       '@type': 'ListItem',
       position: i + 1,
@@ -152,41 +135,6 @@ export default function Home() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(itemListSchema) }}
       />
-      {/* Prominent Clickable Black Friday Banner — Top Middle */}
-      <section className="site-container pt-4 sm:pt-6 pb-2">
-        <Link
-          href="/black-friday/"
-          className="group relative block overflow-hidden rounded-2xl sm:rounded-3xl bg-gradient-to-r from-stone-950 via-red-950 to-amber-950 p-4 sm:p-5 text-white shadow-xl border-2 border-red-500/50 hover:border-amber-400 transition-all duration-300 hover:shadow-2xl hover:shadow-red-950/30"
-          aria-label="View All Black Friday Deals"
-        >
-          {/* Subtle Ambient Lighting Effects */}
-          <div className="pointer-events-none absolute -right-12 -top-12 h-44 w-44 rounded-full bg-red-600/25 blur-3xl group-hover:bg-red-500/35 transition-all" />
-          <div className="pointer-events-none absolute -left-12 -bottom-12 h-44 w-44 rounded-full bg-amber-600/20 blur-3xl group-hover:bg-amber-500/30 transition-all" />
-
-          <div className="relative flex flex-col md:flex-row items-center justify-between gap-4 text-center md:text-left">
-            <div className="flex flex-col sm:flex-row items-center gap-3.5">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-red-600 to-amber-600 px-4 py-1.5 text-xs sm:text-sm font-black uppercase tracking-wider text-white shadow-md ring-1 ring-white/20 animate-pulse shrink-0">
-                <Flame className="h-4 w-4 text-amber-200" />
-                Black Friday Deals
-              </span>
-              <div>
-                <p className="text-sm sm:text-base font-black text-white">
-                  Exclusive Manufacturer Discounts &amp; Partner Coupon Codes Are Live
-                </p>
-                <p className="text-xs text-amber-200/90 font-medium hidden sm:block mt-0.5">
-                  Save up to 50%–70% across Anthbot, Billion Dollar Beauty, ROCKBROS, DealGenius, Plunge Chill &amp; more
-                </p>
-              </div>
-            </div>
-
-            <div className="inline-flex items-center gap-2 rounded-full bg-white/10 hover:bg-white/20 backdrop-blur-sm border border-white/20 px-4 py-2 text-xs sm:text-sm font-black text-amber-300 group-hover:text-white transition-all whitespace-nowrap shrink-0">
-              <span>View All Vendor Deals</span>
-              <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
-            </div>
-          </div>
-        </Link>
-      </section>
-
       <section className="hero-shell">
         <div className="site-container grid gap-12 py-14 lg:grid-cols-[1.1fr_.9fr] lg:items-center lg:py-20">
           <div>
@@ -194,9 +142,6 @@ export default function Home() {
             <h1 className="display-title mt-6 max-w-4xl">Find the gift they’ll actually use.</h1>
             <p className="mt-6 max-w-2xl text-lg leading-8 text-slate-600 md:text-xl">A research-led portal for useful gadgets, memorable gifts, and honest trade-offs—organized by person, purpose, and price.</p>
             <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-              <Link href="/black-friday/" className="button-primary bg-gradient-to-r from-red-700 to-stone-900 border border-red-500/40 text-white hover:from-red-600 hover:to-stone-800">
-                <Flame className="h-4 w-4 text-amber-300 animate-pulse" /> Black Friday Deals
-              </Link>
               <Link href="/shop/all/" className="button-secondary">Explore all picks <ArrowRight className="h-4 w-4" /></Link>
               <Link href="/shop/new-arrivals/" className="button-secondary"><Sparkles className="h-4 w-4 text-amber-600" /> New arrivals</Link>
             </div>
@@ -216,27 +161,21 @@ export default function Home() {
         </div>
       </section>
 
-      {/* Featured Black Friday Deals & Verified Partner Coupons Showcase */}
-      <section className="site-container py-12" aria-labelledby="black-friday-heading">
+      {/* Verified Partner Coupons Showcase */}
+      <section className="site-container py-12" aria-labelledby="partner-deals-heading">
         <div className="rounded-[2.5rem] border-2 border-red-300/80 bg-gradient-to-br from-red-50/70 via-[#fcfaf5] to-amber-50/60 p-6 md:p-10 shadow-sm">
           <div className="section-heading-row mb-8">
             <div>
               <p className="eyebrow inline-flex items-center gap-1.5 text-red-950 bg-red-100/90 px-3 py-1 rounded-full border border-red-200">
-                <Flame className="h-3.5 w-3.5 text-red-600 animate-pulse" /> Active Holiday Codes &amp; Verified Badges
+                <Sparkles className="h-3.5 w-3.5 text-red-600" /> Active Partner Codes &amp; Verified Badges
               </p>
-              <h2 id="black-friday-heading" className="section-title mt-3">
-                Black Friday Deals &amp; Verified Partner Coupons
+              <h2 id="partner-deals-heading" className="section-title mt-3">
+                Verified Partner Coupons &amp; Current Deals
               </h2>
               <p className="text-slate-600 text-sm mt-1">
-                Verified manufacturer coupon codes, badges, and clearance discounts live for Cyber Season 2026.
+                Verified manufacturer coupon codes, badges, and clearance discounts from our current partners.
               </p>
             </div>
-            <Link
-              href="/black-friday/"
-              className="text-link font-black text-red-900 hover:text-red-700"
-            >
-              See all 9 partner deals &amp; FAQs <ArrowRight className="h-4 w-4" />
-            </Link>
           </div>
 
           {/* Active Partner Coupon Cards Grid with Verified Badges & Expiration Dates */}
@@ -277,6 +216,8 @@ export default function Home() {
                         discountText={vendor.discountText}
                         verifiedText={getVerificationBadgeText(vendor)}
                         expiresText={vendor.expiresLabel}
+                        storeName={vendor.name}
+                        storeUrl={vendor.directAffiliateUrl}
                       />
                     </div>
                   ) : (
@@ -298,35 +239,30 @@ export default function Home() {
                   </div>
                 </div>
 
-                <div className="border-t border-slate-100 pt-3 flex items-center justify-between">
-                  <Link
-                    href={vendor.shopHref}
-                    className="inline-flex items-center gap-1 text-xs font-black text-indigo-700 hover:text-indigo-900 group-hover:translate-x-0.5 transition-all"
+                <div className="border-t border-slate-100 pt-3 flex flex-col gap-2">
+                  <a
+                    href={vendor.directAffiliateUrl}
+                    target="_blank"
+                    rel="sponsored nofollow noopener noreferrer"
+                    className="flex items-center justify-center gap-1.5 w-full py-2 px-3 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-slate-950 font-black text-xs shadow-xs hover:shadow-sm transition-all"
                   >
-                    <span>Shop {vendor.name}</span>
+                    <span>Claim {vendor.name} Deal</span>
                     <ArrowRight className="h-3 w-3" />
-                  </Link>
-                  <span className="text-[10px] font-bold text-slate-400">
-                    Direct Verified Partner
-                  </span>
+                  </a>
+                  <div className="flex items-center justify-between text-[10px] text-slate-500 font-semibold px-0.5">
+                    <Link
+                      href={vendor.shopHref}
+                      className="hover:text-indigo-700 hover:underline transition-colors"
+                    >
+                      View products &rarr;
+                    </Link>
+                    <span className="text-slate-400 font-bold">Verified Partner</span>
+                  </div>
                 </div>
               </div>
             ))}
           </div>
 
-          {/* Featured Product Deals Highlights */}
-          {blackFridayDeals.length > 0 && (
-            <div className="pt-6 border-t border-red-200/70">
-              <h3 className="text-sm font-black uppercase tracking-wider text-red-950 mb-4 inline-flex items-center gap-1.5">
-                <Tag className="h-3.5 w-3.5 text-red-600" /> Featured Hand-Picked Deal Highlights
-              </h3>
-              <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
-                {blackFridayDeals.map((product, idx) => (
-                  <DealCard key={product.id} product={product} priority={idx === 0} />
-                ))}
-              </div>
-            </div>
-          )}
         </div>
       </section>
 

@@ -326,6 +326,7 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
                   <PrimaryCTA 
                     href={primaryVendor.url} 
                     storeName={primaryVendor.name}
+                    label={product.promoCode ? `Claim Deal with Code ${product.promoCode} on ${primaryVendor.name}` : `Shop Direct on ${primaryVendor.name}`}
                     productSlug={product.slug}
                     className="py-4 text-lg"
                   />

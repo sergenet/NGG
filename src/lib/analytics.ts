@@ -10,6 +10,56 @@ const CONSENT_KEY = 'ngg_analytics_consent'
 const CAMPAIGN_KEY = 'ngg_campaign'
 const COLLECTOR_URL = '/control-room/event'
 
+const BOT_UA_RE =
+  /bot\b|crawler|spider|slurp|headlesschrome|lighthouse|pagespeed|phantomjs|playwright|puppeteer|bingpreview|facebookexternalhit|yandex|baiduspider|ahrefsbot|semrushbot|mj12bot|dotbot|gptbot|claudebot|perplexitybot|bytespider|ccbot|applebot|amazonbot|oai-searchbot|duckduckbot|petalbot|dataforseo|scrapy|curl\/|wget\/|python-requests|go-http-client|axios\//i
+
+const CONSENT_MESSAGE_TIMEZONES = new Set([
+  'Europe/Amsterdam', 'Europe/Athens', 'Europe/Berlin', 'Europe/Bratislava',
+  'Europe/Brussels', 'Europe/Bucharest', 'Europe/Budapest', 'Europe/Busingen',
+  'Europe/Copenhagen', 'Europe/Dublin', 'Europe/Helsinki', 'Europe/Lisbon',
+  'Europe/Ljubljana', 'Europe/Luxembourg', 'Europe/Madrid', 'Europe/Malta',
+  'Europe/Mariehamn', 'Europe/Nicosia', 'Europe/Paris', 'Europe/Prague',
+  'Europe/Riga', 'Europe/Rome', 'Europe/Sofia', 'Europe/Stockholm',
+  'Europe/Tallinn', 'Europe/Vienna', 'Europe/Vilnius', 'Europe/Warsaw',
+  'Europe/Zagreb', 'Europe/Oslo', 'Europe/Reykjavik', 'Europe/Vaduz',
+  'Arctic/Longyearbyen', 'Europe/London', 'Europe/Belfast', 'Europe/Gibraltar',
+  'Europe/Guernsey', 'Europe/Isle_of_Man', 'Europe/Jersey', 'Europe/Zurich',
+  'Africa/Ceuta', 'Atlantic/Azores', 'Atlantic/Canary', 'Atlantic/Madeira',
+])
+
+const GA4_RESERVED_ATTRIBUTION_KEYS = new Set(['source', 'medium', 'campaign'])
+
+export function isAutomatedTraffic(): boolean {
+  if (typeof navigator === 'undefined') return false
+  try {
+    if (navigator.webdriver === true) return true
+    if (navigator.userAgent && BOT_UA_RE.test(navigator.userAgent)) return true
+    if (typeof document !== 'undefined') {
+      const doc = document as Document & { prerendering?: boolean }
+      if (doc.prerendering === true || String(doc.visibilityState) === 'prerender') return true
+    }
+    if (typeof window !== 'undefined' && window.screen) {
+      const sw = window.screen.width
+      const sh = window.screen.height
+      if ((sw === 1280 && sh === 1200) || (sw === 1600 && sh === 1600) || (sw === 1280 && sh === 1280)) return true
+      if (sw === 375 && sh === 812 && navigator.maxTouchPoints === 0) return true
+    }
+  } catch {
+    return false
+  }
+  return false
+}
+
+export function needsRegionalOptIn(): boolean {
+  if (typeof Intl === 'undefined') return false
+  try {
+    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone
+    return Boolean(tz && CONSENT_MESSAGE_TIMEZONES.has(tz))
+  } catch {
+    return false
+  }
+}
+
 export type Campaign = {
   source: string
   medium: string
@@ -19,17 +69,17 @@ export type Campaign = {
 }
 
 /**
- * Analytics is enabled by default for all visitors (organic, direct, referral,
- * social, and paid) unless the visitor explicitly opted out (`'denied'`).
- * When localStorage throws in hardened or private browsing modes, treat the
- * visitor as not opted out so page views and clicks are still measured without
- * breaking interactions.
+ * Skips automated/headless traffic; requires explicit opt-in inside EEA/UK/CH;
+ * elsewhere counts human visitors by default unless explicitly opted out.
  */
 export function hasAnalyticsConsent(): boolean {
+  if (isAutomatedTraffic()) return false
   try {
-    return localStorage.getItem(CONSENT_KEY) !== 'denied'
+    const stored = localStorage.getItem(CONSENT_KEY)
+    if (needsRegionalOptIn()) return stored === 'granted'
+    return stored !== 'denied'
   } catch {
-    return true
+    return !needsRegionalOptIn()
   }
 }
 
@@ -131,8 +181,14 @@ export function trackPageView(): void {
 }
 
 export function trackEvent(name: string, params: EventParams = {}): void {
-  if (typeof window === "undefined") return
-  if (typeof window.gtag === "function") window.gtag("event", name, params)
+  if (typeof window === "undefined" || isAutomatedTraffic()) return
+  if (typeof window.gtag === "function") {
+    const safeParams: EventParams = {}
+    for (const [key, value] of Object.entries(params)) {
+      safeParams[GA4_RESERVED_ATTRIBUTION_KEYS.has(key) ? `event_${key}` : key] = value
+    }
+    window.gtag("event", name, safeParams)
+  }
   const type = ({ affiliate_click: 'retailer_click', file_download: 'checklist_download', newsletter_signup_attempt: 'newsletter_attempt' } as Record<string, string>)[name]
   if (!type || !hasAnalyticsConsent()) return
   // The outbound click is the campaign's conversion. It carries the placement

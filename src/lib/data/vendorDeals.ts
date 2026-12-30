@@ -12,61 +12,11 @@ export interface VendorDeal {
   badge: string;
   badgeColor: string;
   shopHref: string;
+  directAffiliateUrl: string;
   featuredProductId: string;
 }
 
 export const vendorsWithDeals: VendorDeal[] = [
-  {
-    name: 'Anthbot',
-    category: 'Robotic Lawn Mowers & Yard Tech',
-    headline: 'Up to $250 Off + Extra 10% With Code',
-    offerDetails:
-      'Save $250 direct on boundary-free LiDAR & RTK mowers (M5 at $549). Stack coupon code ABAFF10 for an additional 10% off (M9 PRO down to $1,139.05). Plus, $1 protective garage flash sale.',
-    promoCode: 'ABAFF10',
-    discountText: 'Extra 10% Off',
-    verifiedDate: 'Verified Active · Nov 2026',
-    validThrough: '2026-12-07',
-    expiresLabel: 'Expires Dec 07, 2026',
-    saleWindow: 'Nov 12 – Dec 7, 2026',
-    badge: 'Save $250 + 10% Extra',
-    badgeColor: 'bg-red-600 text-white',
-    shopHref: '/shop/all?brand=Anthbot',
-    featuredProductId: 'P-AW-ANTHBOT-M9-PRO',
-  },
-  {
-    name: 'Billion Dollar Beauty',
-    category: 'Magnetic Makeup Systems & Beauty',
-    headline: 'Up to 50% Off Sitewide & Bundles',
-    offerDetails:
-      'Take 50% off holiday bundle sets and save sitewide with coupon code BLACKFRIDAY. Customizable magnetic palette boxes, vegan travel brushes, and universal eyebrow kits.',
-    promoCode: 'BLACKFRIDAY',
-    discountText: '50% Off Bundles',
-    verifiedDate: 'Verified Active · Nov 2026',
-    validThrough: '2026-12-05',
-    expiresLabel: 'Expires Dec 05, 2026',
-    saleWindow: 'Black Friday & Cyber Week 2026',
-    badge: 'Up to 50% Off Sitewide',
-    badgeColor: 'bg-pink-600 text-white',
-    shopHref: '/shop/all?brand=Billion%20Dollar%20Beauty',
-    featuredProductId: 'P-AW-BDB-BASICALLY-BRILLIANT',
-  },
-  {
-    name: 'ROCKBROS',
-    category: 'Cycling Gear & Outdoor Tech',
-    headline: '10% Off Sitewide Coupon',
-    offerDetails:
-      'Save 10% on aerodynamic bike handlebar bags, top tube phone packs, and smart brake-sensing tail lights with coupon code WELCOME10 (or 5% with WELCOME5 / MINTY5).',
-    promoCode: 'WELCOME10',
-    discountText: '10% Off Sitewide',
-    verifiedDate: 'Verified Active · Nov 2026',
-    validThrough: '2026-12-01',
-    expiresLabel: 'Expires Dec 01, 2026',
-    saleWindow: 'Through Dec 1, 2026',
-    badge: '10% Off Sitewide',
-    badgeColor: 'bg-emerald-600 text-white',
-    shopHref: '/shop/all?brand=ROCKBROS',
-    featuredProductId: 'P-AW-ROCKBROS-HANDLEBAR-BAG-2L',
-  },
   {
     name: 'DealGenius',
     category: 'Home Gadgets & Everyday Tools',
@@ -80,6 +30,7 @@ export const vendorsWithDeals: VendorDeal[] = [
     badge: 'Up to 70% Off Clearance',
     badgeColor: 'bg-amber-600 text-white',
     shopHref: '/shop/all?brand=DealGenius',
+    directAffiliateUrl: 'https://www.awin1.com/cread.php?awinmid=122504&awinaffid=2913559&ued=https%3A%2F%2Fwww.dealgenius.com%2F',
     featuredProductId: 'P-AW-DG-ROLLING-GRILL-BASKET',
   },
   {
@@ -95,6 +46,7 @@ export const vendorsWithDeals: VendorDeal[] = [
     badge: 'Factory Direct Pricing',
     badgeColor: 'bg-cyan-600 text-white',
     shopHref: '/cold-plunge/',
+    directAffiliateUrl: 'https://www.awin1.com/cread.php?awinmid=122418&awinaffid=2913559&ued=https%3A%2F%2Fplungechill.com%2Fproducts%2F1hp-cold-plunge-chiller-tub-plus',
     featuredProductId: 'P-AW-PLUNGE-CHILL-POD',
   },
   {
@@ -110,6 +62,7 @@ export const vendorsWithDeals: VendorDeal[] = [
     badge: 'Direct Studio Pricing',
     badgeColor: 'bg-indigo-600 text-white',
     shopHref: '/shop/all?brand=PersonalHour',
+    directAffiliateUrl: 'https://www.awin1.com/cread.php?awinmid=96347&awinaffid=2913559&ued=https%3A%2F%2Fpersonalhour.com%2F',
     featuredProductId: 'P-AW-PERSONALHOUR-JANET-PLUS',
   },
   {
@@ -125,6 +78,7 @@ export const vendorsWithDeals: VendorDeal[] = [
     badge: 'Under $300 Luxury Spec',
     badgeColor: 'bg-slate-800 text-white',
     shopHref: '/shop/all?brand=Tornado',
+    directAffiliateUrl: 'https://www.awin1.com/cread.php?awinmid=129777&awinaffid=2913559&ued=https%3A%2F%2Ftornado.store%2F',
     featuredProductId: 'P-AW-TORNADO-LUMINA-CHRONOSPHERE',
   },
   {
@@ -136,10 +90,11 @@ export const vendorsWithDeals: VendorDeal[] = [
     verifiedDate: 'Verified Active · Nov 2026',
     validThrough: '2026-12-31',
     expiresLabel: 'Expires Dec 31, 2026',
-    saleWindow: 'Black Friday 2026',
+    saleWindow: 'Holiday Season 2026',
     badge: 'Pro Contractor Direct',
     badgeColor: 'bg-orange-600 text-white',
     shopHref: '/shop/all?brand=GRABO',
+    directAffiliateUrl: 'https://www.awin1.com/cread.php?awinmid=129497&awinaffid=2913559&ued=https%3A%2F%2Forder.grabo.com%2F',
     featuredProductId: 'P-AW-GRABO-PRO-20',
   },
   {
@@ -151,10 +106,11 @@ export const vendorsWithDeals: VendorDeal[] = [
     verifiedDate: 'Verified Active · Nov 2026',
     validThrough: '2026-12-31',
     expiresLabel: 'Expires Dec 31, 2026',
-    saleWindow: 'Black Friday 2026',
+    saleWindow: 'Holiday Season 2026',
     badge: 'Tactical EDC Deals',
     badgeColor: 'bg-emerald-700 text-white',
     shopHref: '/shop/all?brand=SKILHUNT',
+    directAffiliateUrl: 'https://www.awin1.com/cread.php?awinmid=37130&awinaffid=2913559&ued=https%3A%2F%2Fwww.skilhunt.com%2F',
     featuredProductId: 'P-AW-SKILHUNT-MIX7-GEN2',
   },
 ];

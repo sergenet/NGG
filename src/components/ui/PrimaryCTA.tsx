@@ -10,6 +10,7 @@ import { trackEvent } from '@/lib/analytics';
 interface PrimaryCTAProps extends Omit<React.AnchorHTMLAttributes<HTMLAnchorElement>, 'href'> {
   href: string;
   storeName?: string;
+  label?: string;
   productSlug?: string;
   className?: string;
   /**
@@ -20,7 +21,7 @@ interface PrimaryCTAProps extends Omit<React.AnchorHTMLAttributes<HTMLAnchorElem
   placement?: string;
 }
 
-export function PrimaryCTA({ href, storeName = 'Amazon', productSlug, className, placement = 'primary_cta', ...props }: PrimaryCTAProps) {
+export function PrimaryCTA({ href, storeName = 'Amazon', label, productSlug, className, placement = 'primary_cta', ...props }: PrimaryCTAProps) {
   if (!isActiveRetailerUrl(href)) return null;
   const trackedHref = withAffiliateTracking(href, placement.replace(/_/g, '-'));
 
@@ -33,6 +34,8 @@ export function PrimaryCTA({ href, storeName = 'Amazon', productSlug, className,
     });
 
   };
+
+  const displayText = label || `Check price on ${storeName}`;
 
   return (
     <a
@@ -48,7 +51,7 @@ export function PrimaryCTA({ href, storeName = 'Amazon', productSlug, className,
     >
       <ShoppingCart className="w-5 h-5 mr-2" />
       <span className="flex-1 text-center">
-        Check price on {storeName}
+        {displayText}
       </span>
       <ExternalLink className="w-5 h-5 ml-2 opacity-70 group-hover:opacity-100 transition-opacity" />
     </a>

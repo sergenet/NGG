@@ -190,6 +190,7 @@ export default function ColdPlungePage() {
                 <PrimaryCTA
                   href={offer('lp1-hero')}
                   storeName={vendor.name}
+                  label="Claim 1HP Package on Plunge Chill"
                   productSlug={product?.slug}
                   placement="lp1_hero"
                   className="sm:max-w-md shadow-lg shadow-cyan-600/20"
@@ -518,6 +519,7 @@ export default function ColdPlungePage() {
                 <PrimaryCTA
                   href={offer('lp1-midpage')}
                   storeName={vendor.name}
+                  label="Claim 1HP Package on Plunge Chill"
                   productSlug={product?.slug}
                   placement="lp1_midpage"
                   className="w-full sm:w-auto shadow-xl shadow-cyan-600/20"
@@ -651,6 +653,7 @@ export default function ColdPlungePage() {
               <PrimaryCTA
                 href={offer('lp1-footer')}
                 storeName={vendor.name}
+                label="Claim $1,359 Bundle on Plunge Chill"
                 productSlug={product?.slug}
                 placement="lp1_footer"
                 className="max-w-md w-full shadow-2xl shadow-cyan-500/30 text-base py-4"

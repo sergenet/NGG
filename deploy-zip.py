@@ -109,8 +109,36 @@ def build_zip():
     if htaccess.exists():
         shutil.copy2(htaccess, OUT_DIR / ".htaccess")
     
-    files = [p for p in OUT_DIR.rglob("*") if p.is_file()]
-    print(f"Compressing {len(files)} files from out/ into {ZIP_LOCAL.name}...")
+    # Files that exist in out/ but are never requested.
+    #
+    # Next 16 writes a __next._full.txt beside every route's index.txt: 315 files,
+    # 19.8 MB, byte-identical to the index.txt next to them. Nothing references
+    # the name - not the built chunks, not the exported HTML, and not Next's own
+    # runtime (no occurrence in node_modules/next/dist) - so the router cannot
+    # construct a request for it. Shipping them doubled the RSC payload: they
+    # were 8 MB of a 32 MB bundle.
+    #
+    # The images are creative/reference files that live in public/ but appear in
+    # no page (verified by scanning every exported HTML, JS, CSS and payload for
+    # their filenames). They stay in the repo for the ad work; they just stop
+    # being published.
+    SKIP_NAMES = {
+        "__next._full.txt",
+        "default-thumbnail.png",
+        "google_ads_asset_1x1.jpg",
+        "google_ads_lifestyle_191x1.jpg",
+        "google_ads_asset_191x1.jpg",
+        "cold_plunge_hero.webp",
+    }
+    global SKIPPED_NAMES
+    SKIPPED_NAMES = sorted(
+        p.relative_to(OUT_DIR).as_posix()
+        for p in OUT_DIR.rglob("*")
+        if p.is_file() and p.name in SKIP_NAMES
+    )
+    files = [p for p in OUT_DIR.rglob("*") if p.is_file() and p.name not in SKIP_NAMES]
+    skipped = sum(1 for p in OUT_DIR.rglob("*") if p.is_file()) - len(files)
+    print(f"Compressing {len(files)} files from out/ into {ZIP_LOCAL.name} (skipping {skipped} unreferenced)...")
     with zipfile.ZipFile(ZIP_LOCAL, "w", zipfile.ZIP_DEFLATED, compresslevel=6) as z:
         for f in files:
             rel = f.relative_to(OUT_DIR)
@@ -177,6 +205,45 @@ def announce_urls():
         print("  IndexNow submission did not complete; sitemap discovery still applies.")
 
 
+# Relative paths that exist in out/ but are deliberately left out of the bundle.
+# Filled by build_zip() and deleted from the server after extraction: unpacking
+# only adds and overwrites, so without this a file dropped from the bundle keeps
+# answering 200 from the previous release.
+SKIPPED_NAMES = []
+
+
+def purge_excluded():
+    """Delete files this build deliberately does not publish.
+
+    prune_orphans() handles pages the build no longer produces, but it diffs
+    section directories against out/ - and these files are still in out/, only
+    excluded at zip time. Without this they stay online at their old URLs and
+    ship in every future bundle's blind spot.
+    """
+    if not SKIPPED_NAMES:
+        return
+    print(f"Removing {len(SKIPPED_NAMES)} unshipped file(s) left on the server...")
+    try:
+        ftp = connect_ftp()
+    except Exception as e:
+        print(f"  purge skipped: {e}")
+        return
+    gone = failed = 0
+    try:
+        for rel in SKIPPED_NAMES:
+            try:
+                ftp.delete(rel)
+                gone += 1
+            except Exception:
+                failed += 1
+    finally:
+        try:
+            ftp.quit()
+        except Exception:
+            pass
+    print(f"  removed {gone}; {failed} already absent or refused")
+
+
 def deploy():
     total_files = build_zip()
     ftp = connect_ftp()
@@ -212,6 +279,7 @@ def deploy():
                     if ZIP_LOCAL.exists():
                         ZIP_LOCAL.unlink()
                     prune_orphans()
+                    purge_excluded()
                     status = smoke_check()
                     if status == 0:
                         announce_urls()

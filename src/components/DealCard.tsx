@@ -99,6 +99,7 @@ export function DealCard({ product, priority = false }: DealCardProps) {
                       <PrimaryCTA 
                         href={withAffiliateTracking(primaryVendor.url, 'deal-card-direct-cta')} 
                         storeName={primaryVendor.name}
+                        label={product.promoCode ? `Claim Deal on ${primaryVendor.name}` : `Shop on ${primaryVendor.name}`}
                         productSlug={product.slug}
                         className="py-3 px-3 text-sm font-black rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 dark:from-amber-600 dark:to-orange-600 dark:hover:from-amber-700 dark:hover:to-orange-700 border-none shadow-[0_4px_14px_0_rgba(249,115,22,0.3)] hover:shadow-[0_6px_20px_rgba(249,115,22,0.18)]"
                       />
@@ -122,6 +123,7 @@ export function DealCard({ product, priority = false }: DealCardProps) {
                     <PrimaryCTA 
                       href={withAffiliateTracking(primaryVendor.url, 'deal-card-primary-cta')} 
                       storeName={primaryVendor.name}
+                      label={product.promoCode ? `Claim Deal on ${primaryVendor.name}` : `Shop on ${primaryVendor.name}`}
                       productSlug={product.slug}
                     />
                   )}

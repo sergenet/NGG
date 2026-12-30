@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import Script from 'next/script';
+import { isAutomatedTraffic, needsRegionalOptIn } from '@/lib/analytics';
 
 const GA_ID = process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID;
 const CONSENT_KEY = 'ngg_analytics_consent';
@@ -20,16 +21,11 @@ declare global {
 /**
  * Consent mode bootstrap.
  *
- * Counts all visitors (organic, direct, social, referral, and paid) by default
- * with `analytics_storage: 'granted'`, while respecting any explicit opt-out
- * (`ngg_analytics_consent === 'denied'`). `ad_personalization` stays `'denied'`
- * so no remarketing or advertising profile is created.
- *
- * Paid-click arrivals (`gclid`/`gbraid`/`wbraid`/`dclid`/`msclkid` or paid
- * `utm_medium`) also receive `ad_storage`/`ad_user_data` for campaign
- * conversion attribution unless the visitor has opted out.
+ * Skips headless/automated crawlers and prerendered tabs. Inside EEA/UK/CH,
+ * requires opt-in consent before setting analytics cookies; elsewhere counts
+ * human visitors by default unless explicitly opted out.
  */
-const consentBootstrap = (id: string) => `
+const consentBootstrap = (id: string, analyticsGrantedByDefault: boolean) => `
   (function () {
     var explicit = null;
     try { explicit = localStorage.getItem('${CONSENT_KEY}'); } catch (e) {}
@@ -44,8 +40,8 @@ const consentBootstrap = (id: string) => `
         paid = sessionStorage.getItem('${PAID_ARRIVAL_KEY}') === '1';
       }
     } catch (e) {}
-    var analyticsGranted = !denied;
-    var adGranted = !denied && (explicit === 'granted' || paid);
+    var analyticsGranted = !denied && (${analyticsGrantedByDefault ? 'true' : "explicit === 'granted'"});
+    var adGranted = !denied && (explicit === 'granted' || (${analyticsGrantedByDefault ? 'paid' : 'false'}));
     window['ga-disable-${id}'] = denied;
     window.dataLayer = window.dataLayer || [];
     function gtag(){dataLayer.push(arguments);}
@@ -64,8 +60,12 @@ const consentBootstrap = (id: string) => `
 
 export default function GoogleAnalytics() {
   const [consent, setConsent] = useState<Consent>('loading');
+  const [allowTrackingScripts, setAllowTrackingScripts] = useState(false);
+  const [regionalOptIn, setRegionalOptIn] = useState(false);
 
   useEffect(() => {
+    const automated = isAutomatedTraffic();
+    const isEea = needsRegionalOptIn();
     let savedConsent: Consent = 'unknown';
     try {
       const saved = localStorage.getItem(CONSENT_KEY);
@@ -73,7 +73,10 @@ export default function GoogleAnalytics() {
     } catch {
       // Storage can be unavailable in hardened/private browser contexts.
     }
-    const initialize = window.setTimeout(() => {
+
+    const activate = () => {
+      setRegionalOptIn(isEea);
+      setAllowTrackingScripts(!isAutomatedTraffic());
       setConsent(savedConsent);
       if (savedConsent === 'granted' && typeof window.gtag === 'function') {
         window.gtag('consent', 'update', {
@@ -83,12 +86,71 @@ export default function GoogleAnalytics() {
           ad_personalization: 'denied',
         });
       }
+    };
+
+    const docWithPrerender = document as Document & { prerendering?: boolean };
+    let fired = false;
+    let fallbackTimer: number | null = null;
+    const events = ['pointerdown', 'pointermove', 'touchstart', 'scroll', 'keydown'] as const;
+
+    const cleanupHumanWait = () => {
+      if (fallbackTimer !== null) {
+        window.clearTimeout(fallbackTimer);
+        fallbackTimer = null;
+      }
+      for (const ev of events) window.removeEventListener(ev, onHuman, true);
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
+
+    const onHuman = () => {
+      if (fired || (document.visibilityState && document.visibilityState !== 'visible')) return;
+      fired = true;
+      cleanupHumanWait();
+      activate();
+    };
+
+    const scheduleFallback = () => {
+      if (fired || fallbackTimer !== null || (document.visibilityState && document.visibilityState !== 'visible')) return;
+      fallbackTimer = window.setTimeout(onHuman, 4000);
+    };
+
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') scheduleFallback();
+      else if (fallbackTimer !== null) {
+        window.clearTimeout(fallbackTimer);
+        fallbackTimer = null;
+      }
+    };
+
+    const beginHumanWait = () => {
+      if (isAutomatedTraffic()) {
+        setConsent(savedConsent);
+        return;
+      }
+      setConsent(savedConsent);
+      for (const ev of events) window.addEventListener(ev, onHuman, { passive: true, capture: true });
+      document.addEventListener('visibilitychange', onVisibility);
+      scheduleFallback();
+    };
+
+    if (docWithPrerender.prerendering === true || String(docWithPrerender.visibilityState) === 'prerender') {
+      document.addEventListener('prerenderingchange', beginHumanWait, { once: true });
+      return () => {
+        document.removeEventListener('prerenderingchange', beginHumanWait);
+        cleanupHumanWait();
+      };
+    }
+
+    const initialize = window.setTimeout(() => {
+      if (!automated) beginHumanWait();
+      else setConsent(savedConsent);
     }, 0);
 
     const reopen = () => setConsent('unknown');
     window.addEventListener('ngg:analytics-preferences', reopen);
     return () => {
       window.clearTimeout(initialize);
+      cleanupHumanWait();
       window.removeEventListener('ngg:analytics-preferences', reopen);
     };
   }, []);
@@ -116,17 +178,21 @@ export default function GoogleAnalytics() {
 
   return (
     <>
-      {/* Google Consent Mode v2 Default Initialization */}
-      <Script id="ngg-consent-mode-init" strategy="afterInteractive">
-        {consentBootstrap(GA_ID)}
-      </Script>
+      {allowTrackingScripts && (
+        <>
+          {/* Google Consent Mode v2 Default Initialization */}
+          <Script id="ngg-consent-mode-init" strategy="afterInteractive">
+            {consentBootstrap(GA_ID, !regionalOptIn)}
+          </Script>
 
-      {/* Loaded for every visitor: opt-out analytics unless explicitly denied. */}
-      <Script
-        id={GA_SCRIPT_ID}
-        src={`https://www.googletagmanager.com/gtag/js?id=${GA_ID}`}
-        strategy="afterInteractive"
-      />
+          {/* Loaded only for human sessions; EEA/UK/CH defaults to denied until Accept. */}
+          <Script
+            id={GA_SCRIPT_ID}
+            src={`https://www.googletagmanager.com/gtag/js?id=${GA_ID}`}
+            strategy="afterInteractive"
+          />
+        </>
+      )}
 
       {consent === 'unknown' && (
         <aside

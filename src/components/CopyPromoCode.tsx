@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Check, Copy, ShieldCheck, Clock } from 'lucide-react';
+import { Check, Copy, ShieldCheck, Clock, ExternalLink } from 'lucide-react';
 import { trackEvent } from '@/lib/analytics';
 
 interface CopyPromoCodeProps {
@@ -11,6 +11,8 @@ interface CopyPromoCodeProps {
   verifiedText?: string;
   expiresText?: string;
   discountText?: string;
+  storeName?: string;
+  storeUrl?: string;
 }
 
 export function CopyPromoCode({
@@ -20,21 +22,29 @@ export function CopyPromoCode({
   verifiedText,
   expiresText,
   discountText,
+  storeName,
+  storeUrl,
 }: CopyPromoCodeProps) {
   const [copied, setCopied] = useState(false);
 
   const handleCopy = async () => {
     try {
       await navigator.clipboard.writeText(code);
-      setCopied(true);
-      trackEvent('promo_code_copy', { promo_code: code });
-      setTimeout(() => setCopied(false), 2200);
     } catch {
       // Fallback if clipboard API is restricted
-      setCopied(true);
-      trackEvent('promo_code_copy', { promo_code: code });
-      setTimeout(() => setCopied(false), 2200);
     }
+    setCopied(true);
+    trackEvent('promo_code_copy', { promo_code: code, destination: storeUrl || '' });
+
+    if (storeUrl) {
+      try {
+        window.open(storeUrl, '_blank', 'noopener,noreferrer');
+      } catch {
+        // window.open blocked
+      }
+    }
+
+    setTimeout(() => setCopied(false), 2500);
   };
 
   return (
@@ -52,26 +62,36 @@ export function CopyPromoCode({
         <button
           type="button"
           onClick={handleCopy}
-          className="inline-flex items-center gap-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 px-2.5 py-1 text-xs font-black transition-all cursor-pointer active:scale-95 shrink-0"
-          title={`Copy code ${code}`}
+          className="inline-flex items-center gap-1 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 px-3 py-1.5 text-xs font-black transition-all cursor-pointer active:scale-95 shrink-0 shadow-sm"
+          title={`Copy code ${code}${storeUrl ? ` and open ${storeName || 'store'}` : ''}`}
           aria-label={`Copy discount code ${code}`}
         >
           {copied ? (
             <>
-              <Check className="h-3.5 w-3.5 text-emerald-400" />
-              <span className="text-emerald-400 font-bold">Copied!</span>
+              <Check className="h-3.5 w-3.5 text-emerald-950 font-black" />
+              <span className="text-emerald-950 font-black">{storeUrl ? 'Copied! Opening Store…' : 'Copied!'}</span>
             </>
           ) : (
             <>
-              <Copy className="h-3.5 w-3.5" />
-              <span>Copy</span>
+              {storeUrl ? (
+                <>
+                  <Copy className="h-3.5 w-3.5" />
+                  <span>Copy &amp; Open Store</span>
+                  <ExternalLink className="h-3 w-3 opacity-75" />
+                </>
+              ) : (
+                <>
+                  <Copy className="h-3.5 w-3.5" />
+                  <span>Copy</span>
+                </>
+              )}
             </>
           )}
         </button>
       </div>
 
-      {(verifiedText || expiresText) && (
-        <div className="flex flex-wrap items-center gap-2 text-[11px] font-semibold">
+      <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-semibold">
+        <div className="flex flex-wrap items-center gap-2">
           {verifiedText && (
             <span className="inline-flex items-center gap-1 rounded-md bg-emerald-50 px-2 py-0.5 text-emerald-700 border border-emerald-200">
               <ShieldCheck className="h-3 w-3 text-emerald-600" />
@@ -85,7 +105,18 @@ export function CopyPromoCode({
             </span>
           )}
         </div>
-      )}
+        {storeUrl && (
+          <a
+            href={storeUrl}
+            target="_blank"
+            rel="sponsored nofollow noopener noreferrer"
+            className="inline-flex items-center gap-1 text-[11px] font-bold text-amber-700 dark:text-amber-400 hover:underline"
+          >
+            <span>Direct to {storeName || 'Store'}</span>
+            <ExternalLink className="h-3 w-3" />
+          </a>
+        )}
+      </div>
     </div>
   );
 }
